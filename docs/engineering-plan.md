@@ -101,8 +101,9 @@ Merge with **squash**, so each PR lands on main as one commit with the PR title 
 
 ### PR 4 · `architecture-docs` — Stage 2 Design (Mermaid)
 - `docs/` as the project's documentation home: Obsidian vault config (`docs/.obsidian/`,
-  without the per-user `workspace*.json`), `docs/diagrams.md` (factual fixes only).
-- `docs/architecture.md` **as built**: runtime stack, test setup, change flow, code layout.
+  without the per-user `workspace*.json`), `docs/process.md` (the SDLC as diagrams; was
+  `diagrams.md`, factual fixes only, plus the change flow).
+- `docs/architecture.md` **as built** (the app only): runtime stack, test setup, code layout.
   Target design (layers, ER diagram, request flows) is added only after each `phase-N-design`
   PR, from `specs/`, never ahead of it.
 - GitHub renders Mermaid in `.md` files, so the design review happens in the PR.

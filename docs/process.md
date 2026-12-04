@@ -1,10 +1,12 @@
-# PaperTrail — Workflow Diagrams
+# PaperTrail — Process
 
-Three views of the same project plan:
+How PaperTrail is developed (the SDLC), in four views. What the app itself looks like is in
+`docs/architecture.md`.
 
 1. **SW lifecycle**: the phases, what each one produces, and the automotive equivalent.
 2. **SW gates**: the exit criteria that must pass before the next phase starts.
 3. **CI/CD pipeline**: what GitHub Actions runs on every push and pull request.
+4. **Change flow**: the route every change takes from a feature branch to `main`.
 
 ---
 
@@ -132,3 +134,36 @@ quality gate · Maven ≈ make plus dependency management.
 > The real `.github/workflows/ci.yml` ends after `./mvnw -B verify` and the report upload. The
 > Docker step needs to be in `specs/` before it is implemented (`PAPERTRAIL_SPEC.md` is
 > stakeholder input only).
+
+---
+
+## 4. Change flow: branch → PR → main
+
+How every change reaches `main` today (ruleset `protect-main`, see `docs/engineering-plan.md`).
+Section 3 shows what CI runs; this shows the whole route a change takes around it.
+
+```mermaid
+flowchart LR
+    BR["Feature branch<br/>e.g. phase-2-crud"] --> LV["Local gate<br/>.\mvnw.cmd verify"]
+    LV --> PUSH["git push<br/>(SSH)"]
+    PUSH --> PR["Pull request<br/>PR template checklist"]
+    PR --> CI
+
+    subgraph CI["GitHub Actions · ubuntu-latest"]
+        direction TB
+        S1["checkout + JDK 21 Temurin<br/>Maven cache"] --> S2["./mvnw -B verify"]
+        S2 -.->|always| S3["upload jacoco-report"]
+    end
+
+    CI --> RS{"protect-main<br/>build ✓ and PR"}
+    RS -->|"squash merge<br/>PR title = commit"| MAIN["main"]
+    RS -->|"build ✗"| BR
+    MAIN -->|"push to main"| CI2["CI runs again on main"]
+
+    classDef step fill:#e3f2fd,stroke:#1e88e5,color:#0d1b2a
+    classDef gate fill:#fff8e1,stroke:#f9a825,stroke-width:2px,color:#0d1b2a
+    classDef good fill:#e8f5e9,stroke:#43a047,stroke-width:2px,color:#0d1b2a
+    class BR,LV,PUSH,PR,S1,S2,S3,CI2 step
+    class RS gate
+    class MAIN good
+```

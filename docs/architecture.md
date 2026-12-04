@@ -5,6 +5,8 @@ Status: as built after Phase 1 · 2026-12-04
 This page shows only what exists in the code and configuration today. The target design
 (layers, data model, API, request flows) is defined in Spec Kit (`specs/`) and is added here
 after each `phase-N-design` PR, never ahead of it.
+How changes reach `main` (branch → PR → CI → merge) is process, not architecture: see
+`docs/process.md`.
 
 | Fact | Value | Source |
 |---|---|---|
@@ -90,39 +92,7 @@ at the container automatically. `PaperTrailApplication` is excluded from coverag
 
 ---
 
-## 3. Change flow: branch → PR → main
-
-How every change reaches `main` (ruleset `protect-main`, see `docs/engineering-plan.md`).
-
-```mermaid
-flowchart LR
-    BR["Feature branch<br/>e.g. phase-2-crud"] --> LV["Local gate<br/>.\mvnw.cmd verify"]
-    LV --> PUSH["git push<br/>(SSH)"]
-    PUSH --> PR["Pull request<br/>PR template checklist"]
-    PR --> CI
-
-    subgraph CI["GitHub Actions · ubuntu-latest"]
-        direction TB
-        S1["checkout + JDK 21 Temurin<br/>Maven cache"] --> S2["./mvnw -B verify"]
-        S2 -.->|always| S3["upload jacoco-report"]
-    end
-
-    CI --> RS{"protect-main<br/>build ✓ and PR"}
-    RS -->|"squash merge<br/>PR title = commit"| MAIN["main"]
-    RS -->|"build ✗"| BR
-    MAIN -->|"push to main"| CI2["CI runs again on main"]
-
-    classDef step fill:#e3f2fd,stroke:#1e88e5,color:#0d1b2a
-    classDef gate fill:#fff8e1,stroke:#f9a825,stroke-width:2px,color:#0d1b2a
-    classDef good fill:#e8f5e9,stroke:#43a047,stroke-width:2px,color:#0d1b2a
-    class BR,LV,PUSH,PR,S1,S2,S3,CI2 step
-    class RS gate
-    class MAIN good
-```
-
----
-
-## 4. Code layout today
+## 3. Code layout today
 
 ```text
 src/main/java/com/papertrail/
@@ -136,7 +106,7 @@ src/test/java/com/papertrail/
 └── TestcontainersConfiguration.java throwaway PostgreSQL for tests
 ```
 
-## 5. Not designed yet
+## 4. Not designed yet
 
 Added here from `specs/` after the matching design PR is merged:
 
