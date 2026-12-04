@@ -49,8 +49,14 @@ If a test fails, fix the code, not the test.
 - `main` is protected: changes reach it only through a pull request with a green `build` check.
   Never commit to `main` directly.
 - One branch per PR, named as in `docs/engineering-plan.md` (e.g. `phase-2-crud`).
-- PRs are squash-merged; the PR title becomes the commit message. Phase PRs use the message
-  shown in the phase's tasks (originally from `PAPERTRAIL_SPEC.md`).
+- PRs are merged with a **merge commit** (no squash, no rebase): every branch commit stays on
+  `main` and the network graph shows each branch joining. The PR title is the merge commit's
+  summary; phase PRs use the message shown in the phase's tasks (originally from
+  `PAPERTRAIL_SPEC.md`).
+- Every commit ends up on `main`, so each one gets a meaningful conventional-commit message
+  (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `ci:`). No "wip" or "fix typo" commits.
+- If a branch is behind `main`, merge `main` into it (GitHub's "Update branch"); never rebase or
+  force-push a branch that has a PR.
 - Remote is SSH (`git@github.com:andrejjusupovic/d-paper-trail.git`); use `gh` for PRs.
 - Every PR fills in `.github/pull_request_template.md`.
 

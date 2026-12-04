@@ -156,7 +156,7 @@ flowchart LR
     end
 
     CI --> RS{"protect-main<br/>build ✓ and PR"}
-    RS -->|"squash merge<br/>PR title = commit"| MAIN["main"]
+    RS -->|"merge commit<br/>branch commits kept"| MAIN["main"]
     RS -->|"build ✗"| BR
     MAIN -->|"push to main"| CI2["CI runs again on main"]
 
