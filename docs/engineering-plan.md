@@ -100,8 +100,11 @@ Merge with **squash**, so each PR lands on main as one commit with the PR title 
   the `phase-N-design` PRs).
 
 ### PR 4 · `architecture-docs` — Stage 2 Design (Mermaid)
-- `docs/diagrams.md` (existing), this plan, and `docs/architecture.md`: layer/component
-  diagram, ER diagram from the data model, sequence diagram for the FR-002 import.
+- `docs/` as the project's documentation home: Obsidian vault config (`docs/.obsidian/`,
+  without the per-user `workspace*.json`), `docs/diagrams.md` (factual fixes only).
+- `docs/architecture.md` **as built**: runtime stack, test setup, change flow, code layout.
+  Target design (layers, ER diagram, request flows) is added only after each `phase-N-design`
+  PR, from `specs/`, never ahead of it.
 - GitHub renders Mermaid in `.md` files, so the design review happens in the PR.
 
 ### PR 5 · `phase-2-design` (owner) — Stage 2 → 3 handoff
@@ -184,3 +187,6 @@ gitGraph
 - [x] 2026-11-24 — **Maven Wrapper everywhere** (local, Claude, CI); no global `mvn`
 - [x] 2026-11-24 — **Spec Kit `specs/` is the source of truth**; `PAPERTRAIL_SPEC.md` is
   stakeholder/customer input that requirements are extracted from
+- [x] 2026-12-04 — **Docs live in the repo**: `docs/` as an Obsidian vault, diagrams in Mermaid;
+  no GitHub Wiki (it would bypass PR review and drift from the code)
+- [x] 2026-12-04 — `docs/architecture.md` shows **as-built only**; design diagrams follow `specs/`
