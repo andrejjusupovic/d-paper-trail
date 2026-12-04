@@ -71,7 +71,9 @@ committed (`.env` is already gitignored), and PRs from forks can't reach reposit
 
 ## 2. PR sequence
 
-Merge with **squash**, so each PR lands on main as one commit with the PR title as its message.
+Merge with a **merge commit** (decision 2026-12-04): every branch commit stays on `main` and the
+network graph shows each branch joining `main`. The PR title is the merge commit's summary.
+PRs 1–4 were squash-merged before that decision, so they appear as single commits.
 
 ### Step 0 — GitHub repo (owner, no PR)
 - Create an empty repo on github.com (no README, so it doesn't clash with local history).
@@ -119,7 +121,7 @@ Loop used by every phase PR:
 4. `/code-review`
 5. Push, CI runs
 6. Owner approves
-7. Squash-merge with the spec's message: `feat: publication CRUD with validation and error handling`
+7. Merge (merge commit) with the PR titled as the spec's message: `feat: publication CRUD with validation and error handling`
 
 Also: CRUD part of `requests.http`, new AI_LOG rows.
 
@@ -191,3 +193,5 @@ gitGraph
 - [x] 2026-12-04 — **Docs live in the repo**: `docs/` as an Obsidian vault, diagrams in Mermaid;
   no GitHub Wiki (it would bypass PR review and drift from the code)
 - [x] 2026-12-04 — `docs/architecture.md` shows **as-built only**; design diagrams follow `specs/`
+- [x] 2026-12-04 — **Merge commits instead of squash** from PR 5 on, so every branch and commit is
+  visible in history and the network graph; ruleset `main-protection` allows only `merge`
