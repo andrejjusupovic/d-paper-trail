@@ -28,6 +28,9 @@ stakeholder IDs so traceability (Constitution VIII) runs stakeholder → spec �
 - Q: What is the earliest publication year the system accepts? → A: 1900.
 - Q: Can the same author appear twice in one publication's author list? → A: A repeated ORCID
   is rejected with 400; repeated names are allowed.
+- Q: When an optional field (DOI, journal name, abstract, ORCID) is sent as an empty string or
+  only spaces, what should the system do? → A: Reject with 400 — an optional field is either
+  left out or filled in.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -152,6 +155,9 @@ A researcher removes a publication that no longer belongs in the collection.
   rejected with 400 (FR-001).
 - **DOI variants**: `10.1234/ABC`, `https://doi.org/10.1234/abc` and
   `HTTPS://DOI.ORG/10.1234/ABC` are the same DOI (NFR-001).
+- **Empty optional value**: DOI `""`, journal name `"   "`, abstract `""` or ORCID `""` is
+  rejected with 400 and a violation for that field; leaving the field out or sending `null` is
+  accepted (FR-001).
 - **No DOI**: several publications without a DOI may exist; uniqueness applies only to
   publications that have one (FR-001, NFR-001).
 - **Update keeps own DOI**: updating a publication with its own (unchanged) DOI is not a
@@ -176,8 +182,10 @@ A researcher removes a publication that no longer belongs in the collection.
   publication; kept in the submitted order),
   DOI (optional, unique if provided), publication year (required, whole number from 1900 up to and including the
   current year), journal name (optional) and keywords (optional list of strings). The system MUST return the saved
-  publication with a generated ID (201 Created). Invalid input MUST be rejected with 400 and
-  one violation per invalid field.
+  publication with a generated ID (201 Created). An optional field is either left out (or
+  `null`) or filled in: an empty or whitespace-only value for DOI, journal name, abstract or
+  ORCID MUST be rejected with 400. Invalid input MUST be rejected with 400 and one violation
+  per invalid field.
 - **FR-003** (View publication): The system MUST return a publication by its ID with all
   fields, its authors in order and its keywords (200). An unknown ID MUST respond 404.
 - **FR-004** (Update publication): The system MUST let a user replace a publication by ID
