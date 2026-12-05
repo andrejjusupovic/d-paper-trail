@@ -14,6 +14,21 @@ exactly. Out of scope: FR-002 DOI import, FR-006 search / NFR-005 full-text, FR-
 Source: `PAPERTRAIL_SPEC.md` (stakeholder input). Requirement IDs are kept identical to the
 stakeholder IDs so traceability (Constitution VIII) runs stakeholder → spec → task → test.
 
+## Clarifications
+
+### Session 2026-12-05
+
+- Q: If two publications list an author with the same name (or ORCID), are they the same author
+  record? → A: No — authors are separate per publication and never merged.
+- Q: What should happen when two people edit the same publication at the same time? → A: Version
+  check — each publication carries a version number; an update with an outdated version is
+  rejected with 409.
+- Q: Should an ORCID be checked for the correct format? → A: Format check only — must match
+  `NNNN-NNNN-NNNN-NNNX` (last character a digit or `X`), otherwise 400; no checksum check.
+- Q: What is the earliest publication year the system accepts? → A: 1900.
+- Q: Can the same author appear twice in one publication's author list? → A: A repeated ORCID
+  is rejected with 400; repeated names are allowed.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The user is a researcher (or a client application acting for one) who keeps a personal
@@ -32,7 +47,7 @@ publication with a generated identifier, the authors in the submitted order, and
 
 **Acceptance Scenarios**:
 
-1. **Given** a valid publication (title, at least one author, year not in the future),
+1. **Given** a valid publication (title, at least one author, year from 1900 to the current year),
    **When** the user creates it, **Then** the system responds 201 Created with the saved
    publication, including a generated ID, source `MANUAL`, and creation/update timestamps
    (FR-001, NFR-003).
@@ -98,6 +113,10 @@ keywords, then retrieve it and check that only the new values are present.
 4. **Given** two stored publications P1 and P2 with different DOIs, **When** the user updates
    P2 with P1's DOI, **Then** the system responds 409 Conflict and P2 is unchanged (FR-004,
    NFR-001).
+5. **Given** a stored publication at version 0, **When** user X updates it sending version 0
+   and afterwards user Y updates it also sending version 0, **Then** X's update succeeds and
+   returns version 1, and Y's update responds 409 Conflict with a Problem Details body and does
+   not change the publication (FR-004, NFR-004).
 
 ---
 
@@ -123,14 +142,22 @@ A researcher removes a publication that no longer belongs in the collection.
 - **Abstract too long**: an abstract over 10,000 characters is rejected with 400 and a
   violation for `abstractText` (FR-001).
 - **Author without name**: an author entry with a blank name is rejected with 400 (FR-001).
+- **ORCID format**: `0000-0001-1234-567X` is accepted; `1234`, `0000-0001-1234-567Y` and
+  `0000000112345678` are rejected with 400 and a violation for that author's ORCID (FR-001).
+- **Repeated author**: two authors with the same name in one publication are accepted and kept
+  as two entries; two authors with the same ORCID in one publication are rejected with 400
+  (FR-001).
 - **Missing year**: a publication without a year is rejected with 400 (FR-001).
-- **Year boundary**: the current year is accepted; current year + 1 is rejected (FR-001).
+- **Year boundary**: 1900 and the current year are accepted; 1899 and current year + 1 are
+  rejected with 400 (FR-001).
 - **DOI variants**: `10.1234/ABC`, `https://doi.org/10.1234/abc` and
   `HTTPS://DOI.ORG/10.1234/ABC` are the same DOI (NFR-001).
 - **No DOI**: several publications without a DOI may exist; uniqueness applies only to
   publications that have one (FR-001, NFR-001).
 - **Update keeps own DOI**: updating a publication with its own (unchanged) DOI is not a
   conflict (FR-004, NFR-001).
+- **Update without version**: an update that omits the version number is rejected with 400
+  (FR-004).
 - **Keyword case**: keywords differing only in letter case (e.g. `Attention`, `attention`)
   are treated as the same keyword and returned in lowercase (FR-001).
 - **Malformed request**: a request body that is not valid JSON, or an ID that is not a number,
@@ -144,9 +171,11 @@ A researcher removes a publication that no longer belongs in the collection.
 
 - **FR-001** (Create publication manually): The system MUST let a user create a publication
   with: title (required, not blank), abstract (optional, max 10,000 characters), authors (at
-  least one; each with a required name and an optional ORCID, kept in the submitted order),
-  DOI (optional, unique if provided), publication year (required, not in the future), journal
-  name (optional) and keywords (optional list of strings). The system MUST return the saved
+  least one; each with a required name and an optional ORCID in the format
+  `NNNN-NNNN-NNNN-NNNX`, where N is a digit and X a digit or `X`, not repeated within the same
+  publication; kept in the submitted order),
+  DOI (optional, unique if provided), publication year (required, whole number from 1900 up to and including the
+  current year), journal name (optional) and keywords (optional list of strings). The system MUST return the saved
   publication with a generated ID (201 Created). Invalid input MUST be rejected with 400 and
   one violation per invalid field.
 - **FR-003** (View publication): The system MUST return a publication by its ID with all
@@ -154,7 +183,11 @@ A researcher removes a publication that no longer belongs in the collection.
 - **FR-004** (Update publication): The system MUST let a user replace a publication by ID
   with the same fields and the same validation as FR-001, and return the updated publication
   (200). Authors and keywords are fully replaced by the submitted lists. An unknown ID MUST
-  respond 404.
+  respond 404. Every publication carries a version number, returned on create, view and
+  update; an update MUST include the version the user last saw. If it is not the current
+  version, the update MUST be rejected with 409 Conflict and the stored publication left
+  unchanged; a successful update increases the version by one. A missing version MUST be
+  rejected with 400.
 - **FR-005** (Delete publication): The system MUST let a user delete a publication by ID and
   respond 204 No Content. An unknown ID MUST respond 404.
 
@@ -179,9 +212,11 @@ A researcher removes a publication that no longer belongs in the collection.
 
 - **Publication**: a research work in the collection. Attributes: ID, title, abstract, DOI,
   publication year, journal name, source (`MANUAL`/`CROSSREF`), creation and update
-  timestamps. Has an ordered list of authors and a set of keywords.
-- **Author**: a person credited on a publication. Attributes: name, optional ORCID. Its
-  position in a publication's author list is part of that publication.
+  timestamps, version number (starts at 0, +1 per successful update). Has an ordered list of authors and a set of keywords.
+- **Author**: a person credited on a publication. Attributes: name, optional ORCID. Author
+  entries belong to one publication and are never merged across publications, even when name
+  or ORCID match; creating, updating or deleting one publication never changes another
+  publication's authors. Its position in the author list is part of that publication.
 - **Keyword**: a lowercase term describing a publication; the same keyword can describe many
   publications.
 
@@ -213,14 +248,12 @@ A researcher removes a publication that no longer belongs in the collection.
 - **Full replacement on update**: update is a full replacement (all fields sent), not a
   partial patch.
 - **Field limits**: title max 500 characters, journal name max 500, author name max 300,
-  ORCID max 50, keyword max 200 (from the stakeholder data model). The year must be a positive
-  whole number not later than the current year.
+  ORCID max 50, keyword max 200 (from the stakeholder data model).
 - **DOI format**: after normalization, a DOI must start with `10.` and contain a `/`;
   anything else is rejected with 400.
-- **ORCID**: accepted as given if it fits the length limit; no checksum validation.
 - **Keywords**: stored and returned in lowercase; duplicates in one request collapse into one
   keyword; blank keywords are rejected with 400.
-- **Delete**: deleting a publication removes its author order and keyword links; keywords and
-  authors are not visible on their own, so no separate cleanup behaviour is specified.
+- **Delete**: deleting a publication removes its authors and its keyword links; keywords are
+  not visible on their own, so no separate keyword cleanup behaviour is specified.
 - **Dependencies**: the Phase 1 setup (running service, database, health check, interactive
   API documentation) is in place.
