@@ -11,7 +11,8 @@ springdoc (`/v3/api-docs`, Swagger UI at `/swagger-ui.html`) and must match this
 | `PUT` | `/api/publications/{id}` | FR-004 | 200 + body | 400, 404, 409 |
 | `DELETE` | `/api/publications/{id}` | FR-005 | 204, no body | 400, 404 |
 
-`{id}` is a positive whole number; anything else → 400.
+`{id}` is a whole number. A value that is not a number (e.g. `abc`) → 400; a number with no
+publication behind it (including `0` or negative numbers) → 404.
 
 ## Create request — `POST /api/publications`
 
@@ -53,7 +54,12 @@ Same fields and rules as create, plus:
 |---|---|---|---|
 | `version` | integer | yes | the `version` from the last response; outdated → 409 |
 
-Full replacement: fields left out become empty (authors and keywords lists are replaced).
+Full replacement, not a partial patch: send the whole publication every time.
+
+- Required fields (`title`, `authors`, `publicationYear`, `version`) left out → 400, as on create.
+- Optional fields (`abstractText`, `doi`, `journalName`, `keywords`) left out or `null` → cleared
+  (no value, empty keyword list).
+- `authors` and `keywords` replace the stored lists completely; nothing is merged.
 
 ## Publication response (create, get, update)
 

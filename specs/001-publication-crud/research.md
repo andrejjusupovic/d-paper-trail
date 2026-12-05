@@ -141,7 +141,10 @@ rejected.
     ORCID with `X`, DOI variants, empty strings).
   - `PublicationServiceTest` (Mockito): DOI conflict, version conflict, author replacement.
   - `PublicationCrudIntegrationTest` (`@SpringBootTest`, Testcontainers): create → get →
-    update → delete round trips, author order, DOI normalization, concurrent version conflict.
+    update → delete round trips, author order, DOI normalization, outdated-version conflict.
+    The two race-only paths (DOI unique violation, optimistic-lock failure) are tested in
+    `PublicationControllerTest` by letting the mocked service throw those exceptions, because
+    a real race cannot be reproduced reliably in a test.
   - `PublicationSchemaIntegrationTest` (`JdbcTemplate`): direct duplicate DOI insert, direct
     upper-case DOI insert, repeated ORCID, year 1899 — all rejected by the database (SC-004).
 - **Rationale**: fast slice tests for HTTP behaviour, real PostgreSQL for constraints
@@ -149,7 +152,9 @@ rejected.
 - **Alternatives considered**: only `@SpringBootTest`. Rejected: slower and harder to
   pinpoint failures.
 
-## Open (not decided in the spec, defaults taken here)
+## Defaults for points the spec did not clarify
+
+Recorded in spec.md Assumptions, which is the source of truth; repeated here for context.
 
 - Leading/trailing spaces are kept as sent (no trimming), except that the DOI check fails if
   spaces make it not start with `10.`.

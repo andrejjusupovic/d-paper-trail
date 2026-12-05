@@ -154,7 +154,9 @@ A researcher removes a publication that no longer belongs in the collection.
 - **Year boundary**: 1900 and the current year are accepted; 1899 and current year + 1 are
   rejected with 400 (FR-001).
 - **DOI variants**: `10.1234/ABC`, `https://doi.org/10.1234/abc` and
-  `HTTPS://DOI.ORG/10.1234/ABC` are the same DOI (NFR-001).
+  `HTTPS://DOI.ORG/10.1234/ABC` are the same DOI (NFR-001). Only the `https://doi.org/` prefix
+  is removed; other forms such as `http://doi.org/…`, `https://dx.doi.org/…`, `doi.org/…` or
+  `doi:…` are not recognized and are rejected with 400 by the DOI format check (FR-001).
 - **Empty optional value**: DOI `""`, journal name `"   "`, abstract `""` or ORCID `""` is
   rejected with 400 and a violation for that field; leaving the field out or sending `null` is
   accepted (FR-001).
@@ -179,9 +181,9 @@ A researcher removes a publication that no longer belongs in the collection.
   with: title (required, not blank), abstract (optional, max 10,000 characters), authors (at
   least one; each with a required name and an optional ORCID in the format
   `NNNN-NNNN-NNNN-NNNX`, where N is a digit and X a digit or `X`, not repeated within the same
-  publication; kept in the submitted order),
-  DOI (optional, unique if provided), publication year (required, whole number from 1900 up to and including the
-  current year), journal name (optional) and keywords (optional list of strings). The system MUST return the saved
+  publication; kept in the submitted order), DOI (optional, unique if provided), publication
+  year (required, whole number from 1900 up to and including the current year), journal name
+  (optional) and keywords (optional list of strings). The system MUST return the saved
   publication with a generated ID (201 Created). An optional field is either left out (or
   `null`) or filled in: an empty or whitespace-only value for DOI, journal name, abstract or
   ORCID MUST be rejected with 400. Invalid input MUST be rejected with 400 and one violation
@@ -220,7 +222,8 @@ A researcher removes a publication that no longer belongs in the collection.
 
 - **Publication**: a research work in the collection. Attributes: ID, title, abstract, DOI,
   publication year, journal name, source (`MANUAL`/`CROSSREF`), creation and update
-  timestamps, version number (starts at 0, +1 per successful update). Has an ordered list of authors and a set of keywords.
+  timestamps, version number (starts at 0, +1 per successful update). Has an ordered list of
+  authors and a set of keywords.
 - **Author**: a person credited on a publication. Attributes: name, optional ORCID. Author
   entries belong to one publication and are never merged across publications, even when name
   or ORCID match; creating, updating or deleting one publication never changes another
@@ -256,12 +259,20 @@ A researcher removes a publication that no longer belongs in the collection.
 - **Full replacement on update**: update is a full replacement (all fields sent), not a
   partial patch.
 - **Field limits**: title max 500 characters, journal name max 500, author name max 300,
-  ORCID max 50, keyword max 200 (from the stakeholder data model).
+  keyword max 200 (from the stakeholder data model). An ORCID's length is fixed by its format
+  (19 characters).
 - **DOI format**: after normalization, a DOI must start with `10.` and contain a `/`;
   anything else is rejected with 400.
 - **Keywords**: stored and returned in lowercase; duplicates in one request collapse into one
   keyword; blank keywords are rejected with 400.
 - **Delete**: deleting a publication removes its authors and its keyword links; keywords are
-  not visible on their own, so no separate keyword cleanup behaviour is specified.
+  not visible on their own, so no separate keyword cleanup behaviour is specified. Delete has
+  no version check: if someone deletes a publication another user is editing, that user's
+  update responds 404.
+- **No trimming**: text values are stored exactly as sent, including leading or trailing
+  spaces (SC-002); a DOI with surrounding spaces fails the DOI format check.
+- **No list limits**: there is no maximum number of authors or keywords per publication.
+- **Server-owned fields**: `id`, `source`, timestamps and `version` sent by the client on
+  create are ignored; the system sets them.
 - **Dependencies**: the Phase 1 setup (running service, database, health check, interactive
   API documentation) is in place.
