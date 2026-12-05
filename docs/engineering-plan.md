@@ -116,7 +116,7 @@ PRs 1–4 were squash-merged before that decision, so they appear as single comm
 ### PR 6 · `phase-2-crud` — Stage 3 Build + Stage 4 Test
 Loop used by every phase PR:
 1. Plan mode
-2. Implement T006–T015
+2. Implement the phase's `tasks.md` (Phase 2: T006–T052 in `specs/001-publication-crud/tasks.md`)
 3. `.\mvnw.cmd verify`
 4. `/code-review`
 5. Push, CI runs
@@ -177,7 +177,7 @@ gitGraph
     checkout main
     merge phase-2-design id: "PR 5"
     branch phase-2-crud
-    commit id: "T006-T015"
+    commit id: "T006-T052"
     checkout main
     merge phase-2-crud id: "PR 6"
 ```
